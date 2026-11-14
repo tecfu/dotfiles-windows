@@ -3,71 +3,79 @@
 #Warn  ; Enable warnings for potential issues
 
 ; Snap window to the top left quarter of the screen
-^!u::
-{
-  WinRestore("A")  ; Restore window if maximized/minimized before moving
-  MonitorWorkArea := GetMonitorWorkArea()
-  WorkWidth := MonitorWorkArea.Right - MonitorWorkArea.Left
-  WorkHeight := MonitorWorkArea.Bottom - MonitorWorkArea.Top
-  WinMove(MonitorWorkArea.Left, MonitorWorkArea.Top, WorkWidth / 2, WorkHeight / 2, "A")
-}
+^!u::SnapActiveWindow(0, 0, 1/2, 1/2)
 
 ; Snap window to the bottom left quarter of the screen
-^!n::
-{
-  WinRestore("A")  ; Restore window if maximized/minimized before moving
-  MonitorWorkArea := GetMonitorWorkArea()
-  WorkWidth := MonitorWorkArea.Right - MonitorWorkArea.Left
-  WorkHeight := MonitorWorkArea.Bottom - MonitorWorkArea.Top
-  WinMove(MonitorWorkArea.Left, MonitorWorkArea.Top + WorkHeight / 2, WorkWidth / 2, WorkHeight / 2, "A")
-}
+^!n::SnapActiveWindow(0, 1/2, 1/2, 1/2)
 
 ; Snap window to the left half of the screen
-^!j::
-{
-  WinRestore("A")  ; Restore window if maximized/minimized before moving
-  MonitorWorkArea := GetMonitorWorkArea()
-  WorkWidth := MonitorWorkArea.Right - MonitorWorkArea.Left
-  WorkHeight := MonitorWorkArea.Bottom - MonitorWorkArea.Top
-  WinMove(MonitorWorkArea.Left, MonitorWorkArea.Top, WorkWidth / 2, WorkHeight, "A")
-}
+^!j::SnapActiveWindow(0, 0, 1/2, 1)
 
 ; Snap window to the top right quarter of the screen
-^!o::
-{
-  WinRestore("A")  ; Restore window if maximized/minimized before moving
-  MonitorWorkArea := GetMonitorWorkArea()
-  WorkWidth := MonitorWorkArea.Right - MonitorWorkArea.Left
-  WorkHeight := MonitorWorkArea.Bottom - MonitorWorkArea.Top
-  WinMove(MonitorWorkArea.Left + WorkWidth / 2, MonitorWorkArea.Top, WorkWidth / 2, WorkHeight / 2, "A")
-}
+^!o::SnapActiveWindow(1/2, 0, 1/2, 1/2)
 
 ; Snap window to the bottom right quarter of the screen
-^!.::
-{
-  WinRestore("A")  ; Restore window if maximized/minimized before moving
-  MonitorWorkArea := GetMonitorWorkArea()
-  WorkWidth := MonitorWorkArea.Right - MonitorWorkArea.Left
-  WorkHeight := MonitorWorkArea.Bottom - MonitorWorkArea.Top
-  WinMove(MonitorWorkArea.Left + WorkWidth / 2, MonitorWorkArea.Top + WorkHeight / 2, WorkWidth / 2, WorkHeight / 2, "A")
-}
+^!.::SnapActiveWindow(1/2, 1/2, 1/2, 1/2)
 
 ; Snap window to the right half of the screen
-^!l::
-{
-  WinRestore("A")  ; Restore window if maximized/minimized before moving
-  MonitorWorkArea := GetMonitorWorkArea()
-  WorkWidth := MonitorWorkArea.Right - MonitorWorkArea.Left
-  WorkHeight := MonitorWorkArea.Bottom - MonitorWorkArea.Top
-  WinMove(MonitorWorkArea.Left + WorkWidth / 2, MonitorWorkArea.Top, WorkWidth / 2, WorkHeight, "A")
-}
+^!l::SnapActiveWindow(1/2, 0, 1/2, 1)
 
 ; Maximize the currently focused window with CTRL+ALT+M
 ^!m::
 {
-  WinMaximize("A")
+  if hwnd := GetTargetWindow()
+    WinMaximize(hwnd)
 }
 
+; Move/resize the target window to a fraction of the work area.
+SnapActiveWindow(x, y, w, h)
+{
+  if !hwnd := GetTargetWindow()
+    return
+  WinRestore(hwnd)  ; Restore window if maximized/minimized before moving
+  MonitorWorkArea := GetMonitorWorkArea()
+  WorkWidth := MonitorWorkArea.Right - MonitorWorkArea.Left
+  WorkHeight := MonitorWorkArea.Bottom - MonitorWorkArea.Top
+  WinMove(MonitorWorkArea.Left + WorkWidth * x, MonitorWorkArea.Top + WorkHeight * y,
+    WorkWidth * w, WorkHeight * h, hwnd)
+}
+
+; The active window, or, when nothing is focused (common right after switching
+; virtual desktops), the topmost visible app window on the current desktop.
+GetTargetWindow()
+{
+  if (hwnd := WinExist("A")) && IsAppWindow(hwnd)
+    return hwnd
+  for hwnd in WinGetList()
+  {
+    if IsAppWindow(hwnd)
+    {
+      WinActivate(hwnd)
+      return hwnd
+    }
+  }
+  return 0
+}
+
+IsAppWindow(hwnd)
+{
+  static WS_CAPTION := 0xC00000, WS_EX_TOOLWINDOW := 0x80, DWMWA_CLOAKED := 14
+  try
+  {
+    if WinGetClass(hwnd) ~= "^(Progman|WorkerW|Shell_TrayWnd|Shell_SecondaryTrayWnd)$"
+      return false
+    if !(WinGetStyle(hwnd) & WS_CAPTION) || (WinGetExStyle(hwnd) & WS_EX_TOOLWINDOW)
+      return false
+    if WinGetMinMax(hwnd) = -1
+      return false
+  }
+  catch
+    return false
+  ; Windows on other virtual desktops are cloaked.
+  cloaked := 0
+  DllCall("dwmapi\DwmGetWindowAttribute", "Ptr", hwnd, "UInt", DWMWA_CLOAKED, "UInt*", &cloaked, "UInt", 4)
+  return !cloaked
+}
 ; Helper function to get monitor work area
 GetMonitorWorkArea()
 {
