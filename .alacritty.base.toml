@@ -21,6 +21,14 @@
 [font]
 size = 11
 
+# Alacritty has no built-in audio for the BEL character (only a visual
+# flash by default). This runs an external command to produce an actual
+# beep sound when the terminal bell fires.
+[bell]
+animation = "EaseOutExpo"
+duration = 150
+command = { program = "powershell", args = ["-NoProfile", "-Command", "[console]::Beep(800,200)"] }
+
 # Cursor Color settings
 [colors.cursor]
 cursor = "0x00ff00" # Green cursor block

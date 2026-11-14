@@ -8,6 +8,18 @@
 
 #################################
 #
+# bell
+#
+#################################
+
+# Suppress bash/readline's own bell (e.g. ambiguous Tab completion,
+# backspace at an empty line). Alacritty's [bell] config (added for
+# Copilot CLI's `beep: true`) would otherwise fire an audible beep for
+# these too, not just for deliberate BEL writes like Copilot's.
+set bell-style none
+
+#################################
+#
 # vi mode related
 #
 #################################

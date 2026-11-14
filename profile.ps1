@@ -50,6 +50,14 @@ Import-Module PSReadLine -MinimumVersion 2.2.0 -Force -ErrorAction SilentlyConti
 # 1. Enable Vi Mode
 Set-PSReadLineOption -EditMode Vi
 
+# Suppress PSReadLine's own bell (e.g. ambiguous Tab completion, backspace
+# at an empty line). Alacritty's [bell] config (added for Copilot CLI's
+# `beep: true`) would otherwise fire an audible beep for these too, not
+# just for deliberate BEL writes like Copilot's. This does not affect the
+# explicit [System.Console]::Beep() calls below (d,Space / c,Space
+# handlers), which play a sound directly rather than via the terminal bell.
+Set-PSReadLineOption -BellStyle None
+
 # 1a. Predictive IntelliSense: inline "ghost text" suggestions from history.
 # Wrapped in try/catch since hosts without VT support (e.g. redirected
 # output, some remoting sessions) throw when enabling this.
