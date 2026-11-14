@@ -4,16 +4,28 @@ SetWorkingDir A_ScriptDir  ; Ensures a consistent starting directory.
 SetKeyDelay 30, 30 ; Add a small delay, might help with reliability
 
 ; Switch virtual desktops without moving the focused window.
-^!Left::Send "^#{Left}"
-^!Right::Send "^#{Right}"
+^!Left::SwitchDesktop("^#{Left}")
+^!Right::SwitchDesktop("^#{Right}")
 
 ; Move the focused window and follow it to the adjacent virtual desktop.
 ^+Left::MoveActiveWindowToDesktop(3)
 ^+Right::MoveActiveWindowToDesktop(4)
 
+SwitchDesktop(keys) {
+    Send keys
+    ; Windows sometimes leaves nothing focused after a switch even though a window
+    ; looks active, so keyboard shortcuts then do nothing. Focus the top window.
+    Sleep 250
+    if !(hwnd := WinExist("A")) || !IsAppWindow(hwnd)
+        if hwnd := GetTopAppWindow()
+            WinActivate hwnd
+}
+
 MoveActiveWindowToDesktop(direction) {
     Critical
-    if !hwnd := WinExist("A")
+    if !(hwnd := WinExist("A")) || !IsAppWindow(hwnd)
+        hwnd := GetTopAppWindow()
+    if !hwnd
         return
     ; Dialogs/popups have no view of their own; move their top-level owner instead.
     if root := DllCall("GetAncestor", "Ptr", hwnd, "UInt", 3, "Ptr") ; GA_ROOTOWNER
@@ -63,4 +75,29 @@ TryMoveWindowToAdjacentDesktop(hwnd, direction, refresh) {
                 ObjRelease(pointer)
         }
     }
+}
+
+; Topmost visible app window on the current virtual desktop.
+GetTopAppWindow() {
+    for hwnd in WinGetList()
+        if IsAppWindow(hwnd)
+            return hwnd
+    return 0
+}
+
+IsAppWindow(hwnd) {
+    static WS_CAPTION := 0xC00000, WS_EX_TOOLWINDOW := 0x80, DWMWA_CLOAKED := 14
+    try {
+        if WinGetClass(hwnd) ~= "^(Progman|WorkerW|Shell_TrayWnd|Shell_SecondaryTrayWnd)$"
+            return false
+        if !(WinGetStyle(hwnd) & WS_CAPTION) || (WinGetExStyle(hwnd) & WS_EX_TOOLWINDOW)
+            return false
+        if WinGetMinMax(hwnd) = -1
+            return false
+    } catch
+        return false
+    ; Windows on other virtual desktops are cloaked.
+    cloaked := 0
+    DllCall("dwmapi\DwmGetWindowAttribute", "Ptr", hwnd, "UInt", DWMWA_CLOAKED, "UInt*", &cloaked, "UInt", 4)
+    return !cloaked
 }

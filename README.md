@@ -120,6 +120,12 @@ window. `Ctrl+Shift+Left/Right` move the focused window to the adjacent
 virtual desktop and follow it, keeping it focused.
 At the first or last desktop, moving beyond the edge does nothing.
 
+Windows sometimes leaves no window focused after a desktop switch, even though
+one looks active, which made these hotkeys silently do nothing. Switching now
+focuses the topmost window when nothing has focus, and the move hotkeys fall
+back to that window too. If the shell's window cache has gone stale (common
+after sleep), the move refreshes it and retries.
+
 Window moves use Windows 11 24H2/25H2 shell COM interfaces instead of changing
 window styles. These internal interfaces are Windows-version-dependent and
 may need updating after a Windows upgrade. No external DLL is required.
