@@ -4,12 +4,8 @@
 # platform that needs its own "clear screen" binding (e.g. PowerShell) must
 # define a complete bindings array of its own instead of importing this file.
 #
-# NOTE: Plain Ctrl+J / Ctrl+K page-scroll bindings are gated on
-# `mode = "~Alt"` (see .alacritty.ps.toml for the full explanation) - this
-# keeps them working at the plain shell prompt (primary screen) while
-# letting them pass through untouched to full-screen apps like Neovim,
-# which switch to the terminal's alternate screen buffer on startup.
-# Alacritty's binding mode for that state is named "Alt", not "AltScreen".
+# Keep plain Ctrl+J/K page scrolling at the shell prompt, but pass the
+# keys through in alternate-screen, application-cursor, or application-keypad mode.
 [keyboard]
 # NOTE: Defining a `keyboard.bindings` array replaces ALL of Alacritty's
 # built-in default bindings (there's no merge option) - so Copy/Paste must
@@ -18,16 +14,15 @@ bindings = [
   # Re-add the defaults lost by defining this array (see note above)
   { key = "V", mods = "Control|Shift", action = "Paste" },
   { key = "C", mods = "Control|Shift", action = "Copy" },
-  # Clears the screen even if characters have already been input
-  # The "linux" labeled one might work in Git Bash, Alt+K may conflict though.
-  { key = "K", mods = "Alt", chars = "\u0015 echo -e \"\\033c\"\r" },
+  # Reset the terminal at the shell, not while a fullscreen app owns the input.
+  { key = "K", mods = "Alt", chars = "\u0015 echo -e \"\\033c\"\r", mode = "~Alt" },
   # The "mac" labeled one uses Command key, will be ignored on Windows.
-  { key = "K", mods = "Command", chars ="\u0015 echo -e \"\\033c\"\r" },
+  { key = "K", mods = "Command", chars ="\u0015 echo -e \"\\033c\"\r", mode = "~Alt" },
   # Scrolling bindings
   { key = "J", mods = "Control|Shift", action = "ScrollLineDown" },
   { key = "K", mods = "Control|Shift", action = "ScrollLineUp" },
-  { key = "J", mods = "Control", action = "ScrollPageDown", mode = "~Alt" },
-  { key = "K", mods = "Control", action = "ScrollPageUp", mode = "~Alt" },
+  { key = "J", mods = "Control", action = "ScrollPageDown", mode = "~AppCursor|~AppKeypad|~Alt" },
+  { key = "K", mods = "Control", action = "ScrollPageUp", mode = "~AppCursor|~AppKeypad|~Alt" },
   # Alternative scrolling bindings
   { key = "Up", mods = "Control|Shift", action = "ScrollLineUp" },
   { key = "Down", mods = "Control|Shift", action = "ScrollLineDown" },
