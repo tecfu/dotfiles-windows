@@ -63,14 +63,18 @@ StrJoin(arr, delim := "`n") {
 }
 
 ;===========================================================
-; Win+C -> Google Chrome
+; Win+C -> Karen
 ;===========================================================
 #c::{
-    LaunchOrActivate("chrome.exe", [
-        EnvGet("LOCALAPPDATA") "\Google\Chrome\Application\chrome.exe",
-        "C:\Program Files\Google\Chrome\Application\chrome.exe",
-        "C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
-    ])
+    karenDir := EnvGet("USERPROFILE") "\Documents\github\karen"
+    electron := karenDir "\node_modules\electron\dist\electron.exe"
+
+    if !FileExist(electron) {
+        MsgBox("Electron executable not found:`n`n" electron, "Karen", "Iconx")
+        return
+    }
+
+    Run('"' electron '" . --log-level=3', karenDir)
 }
 
 ;===========================================================
@@ -112,13 +116,13 @@ StrJoin(arr, delim := "`n") {
 ;===========================================================
 ; Shift+Ctrl+Alt+T -> Alacritty (Windows PowerShell)
 ;
-; Uses config: %USERPROFILE%\dotfiles-windows\.alacritty.ps.toml
+; Uses config rendered by INSTALL.sh: %USERPROFILE%\.config\alacritty\alacritty.ps.toml
 ;===========================================================
 
 ^!+t:: {
 userProfile := EnvGet("USERPROFILE")
 alacrittyExe := userProfile . "\Applications\Alacritty.exe"
-configPath := userProfile . "\dotfiles-windows\.alacritty.ps.toml"
+configPath := userProfile . "\.config\alacritty\alacritty.ps.toml"
 ; Without --working-directory, Alacritty inherits this script's own
 ; working directory (SetWorkingDir A_ScriptDir, i.e. the dotfiles-windows
 ; repo folder) instead of opening in $HOME.

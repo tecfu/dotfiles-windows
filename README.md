@@ -65,10 +65,15 @@ Install Alacritty at `~/Applications/Alacritty.exe` (this path is not on
 PATH by default, but `.bashrc` aliases `alacritty` to it, and the AutoHotkey
 scripts and INSTALL.sh-rendered configs also expect it there).
 
-Two Alacritty config files are included:
+`INSTALL.sh` renders the Git Bash config to `~/.alacritty.toml` and the
+PowerShell 7 config to `~/.config/alacritty/alacritty.ps.toml`. Running the
+installer inside WSL renders `~/.alacritty.toml` for Linux Alacritty instead.
 
-- `alacritty.toml` — defaults to Git Bash as the shell.
-- `alacritty.ps.toml` — uses PowerShell 7 (pwsh.exe). Copy to `alacritty.toml` if you prefer PowerShell as your Alacritty shell.
+Click an HTTP(S) or file link, or use `Ctrl+Shift+O` to select one with the
+keyboard, to open it in Karen rather than the system default browser. Karen
+must be checked out with its Windows Electron dependencies installed at
+`~/Documents/github/karen/` (under the Windows user profile, including when
+launched from WSL). This does not change the system default browser.
 
 ### Making "Git Bash" open in Alacritty
 
@@ -110,7 +115,9 @@ working directory, a process launched via `Run()` inherits that cwd, so the
 `dotfiles-windows` instead of `$HOME`. The hotkey now passes
 `--working-directory` (Alacritty's own flag for this) pointing at
 `%USERPROFILE%`, so it starts in `$HOME` like the other Alacritty entry
-points (the Start Menu shortcut and the `alacritty` bash alias).
+points (the Start Menu shortcut and the `alacritty` bash alias). After
+updating the PowerShell shortcut script, reload AutoHotkey to pick up the
+rendered config path.
 
 ## AutoHotkey
 

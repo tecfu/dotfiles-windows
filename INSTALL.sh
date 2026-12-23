@@ -114,8 +114,7 @@ ensure_ps_readline() {
 # directory, not the repo directory it points to. So instead of symlinking
 # the per-platform alacritty files into $HOME, we copy them and rewrite their
 # relative imports to absolute paths pointing back into the repo. This keeps
-# the in-repo files simple (plain relative imports) for direct use by
-# application-shortcuts.v2.ahk, while still working once copied elsewhere.
+# the in-repo imports simple and makes them work once copied elsewhere.
 #
 # The Alacritty binary that reads these imports differs by environment:
 #   - WSL: the Linux `alacritty` binary, which understands POSIX paths
@@ -154,10 +153,18 @@ render_alacritty_config() {
         # Git-for-Windows install. Git Bash is commonly installed elsewhere
         # (e.g. AppData\Local\Programs\Git, a portable install, etc.), so
         # replace it with the bash.exe actually running this script.
-        local bash_path
+        local bash_path karen_dir
         bash_path="$(cygpath -m "$(command -v bash)")"
+        karen_dir="$(cygpath -m "$HOME/Documents/github/karen")"
+        # Escape sed replacement metacharacters in the Windows paths.
+        bash_path=${bash_path//&/\\&}
+        bash_path=${bash_path//#/\\#}
+        karen_dir=${karen_dir//&/\\&}
+        karen_dir=${karen_dir//#/\\#}
         sed -e "s#\"\.alacritty#\"$import_repo_dir/.alacritty#g" \
             -e "s#^program = \"C:/Program Files/Git/bin/bash.exe\"#program = \"$bash_path\"#" \
+            -e "s#__GIT_BASH__#$bash_path#g" \
+            -e "s#__KAREN_DIR__#$karen_dir#g" \
             "$src" > "$dest"
     fi
 }
