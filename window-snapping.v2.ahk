@@ -33,7 +33,9 @@ SnapActiveWindow(x, y, w, h)
   if !hwnd := GetTargetWindow()
     return
   WinRestore(hwnd)  ; Restore window if maximized/minimized before moving
-  MonitorWorkArea := GetMonitorWorkArea()
+  ; Use physical pixels so monitors with different scaling line up correctly.
+  DllCall("SetThreadDpiAwarenessContext", "Ptr", -4, "Ptr") ; PER_MONITOR_AWARE_V2
+  MonitorWorkArea := GetMonitorWorkArea(hwnd)
   WorkWidth := MonitorWorkArea.Right - MonitorWorkArea.Left
   WorkHeight := MonitorWorkArea.Bottom - MonitorWorkArea.Top
   WinMove(MonitorWorkArea.Left + WorkWidth * x, MonitorWorkArea.Top + WorkHeight * y,
@@ -76,17 +78,20 @@ IsAppWindow(hwnd)
   DllCall("dwmapi\DwmGetWindowAttribute", "Ptr", hwnd, "UInt", DWMWA_CLOAKED, "UInt*", &cloaked, "UInt", 4)
   return !cloaked
 }
-; Helper function to get monitor work area
-GetMonitorWorkArea()
+
+; Work area (excluding the taskbar) of the monitor the window is mostly on.
+GetMonitorWorkArea(hwnd)
 {
-  MonitorWorkArea := {}
-  MonitorGet(MonitorGetPrimary(), &Left, &Top, &Right, &Bottom)
-  MonitorGetWorkArea(MonitorGetPrimary(), &WorkLeft, &WorkTop, &WorkRight, &WorkBottom)
-  MonitorWorkArea.Left := WorkLeft
-  MonitorWorkArea.Top := WorkTop
-  MonitorWorkArea.Right := WorkRight  
-  MonitorWorkArea.Bottom := WorkBottom
-  Return MonitorWorkArea
+  hMonitor := DllCall("MonitorFromWindow", "Ptr", hwnd, "UInt", 2, "Ptr") ; MONITOR_DEFAULTTONEAREST
+  info := Buffer(40, 0)
+  NumPut("UInt", 40, info)
+  DllCall("GetMonitorInfoW", "Ptr", hMonitor, "Ptr", info)
+  return {
+    Left: NumGet(info, 20, "Int"),
+    Top: NumGet(info, 24, "Int"),
+    Right: NumGet(info, 28, "Int"),
+    Bottom: NumGet(info, 32, "Int")
+  }
 }
 
 ; === Explanation ===
@@ -95,7 +100,7 @@ GetMonitorWorkArea()
 ; # = Win key modifier
 ; A = Active Window identifier
 ; WinRestore("A") = Restores the active window if it's maximized or minimized
-; GetMonitorWorkArea() = Helper function that returns usable screen dimensions
+; GetMonitorWorkArea(hwnd) = Usable area of the monitor the window is on
 ; WorkWidth/WorkHeight = Calculated usable width/height
 ; WinMove(X, Y, Width, Height, WinTitle) = Moves/Resizes a window
 ; WinMaximize(WinTitle) = Maximizes a window (respects work area)
