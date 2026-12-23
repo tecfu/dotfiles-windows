@@ -65,9 +65,12 @@ Install Alacritty at `~/Applications/Alacritty.exe` (this path is not on
 PATH by default, but `.bashrc` aliases `alacritty` to it, and the AutoHotkey
 scripts and INSTALL.sh-rendered configs also expect it there).
 
-`INSTALL.sh` renders the Git Bash config to `~/.alacritty.toml` and the
-PowerShell 7 config to `~/.config/alacritty/alacritty.ps.toml`. Running the
-installer inside WSL renders `~/.alacritty.toml` for Linux Alacritty instead.
+`INSTALL.sh` renders the Git Bash config to `~/.alacritty.toml` and to
+`%APPDATA%\alacritty\alacritty.toml` for native launches without an explicit
+config. It renders the PowerShell 7 config to `~/.config/alacritty/alacritty.ps.toml`.
+Running the installer inside WSL renders `~/.alacritty.toml` for Linux
+Alacritty instead. Use `bash INSTALL.sh --alacritty-only` to refresh these
+configs without reinstalling shell profiles or shortcuts.
 
 Click an HTTP(S) or file link, or use `Ctrl+Shift+O` to select one with the
 keyboard, to open it in Karen rather than the system default browser. Karen

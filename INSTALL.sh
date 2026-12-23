@@ -5,6 +5,11 @@ REPO_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 
 echo "Installing dotfiles from $REPO_DIR..."
 
+alacritty_only=false
+if [ "${1:-}" = "--alacritty-only" ]; then
+    alacritty_only=true
+fi
+
 backup_and_link() {
     local src="$1"
     local dest="$2"
@@ -214,18 +219,20 @@ EOF
     rm -f "$ps_script"
 }
 
-# 1. Install .bashrc
-render_bashrc "$REPO_DIR/.bashrc" "$HOME/.bashrc"
+if ! $alacritty_only; then
+    # 1. Install .bashrc
+    render_bashrc "$REPO_DIR/.bashrc" "$HOME/.bashrc"
 
-# 2. Install .inputrc
-backup_and_link "$REPO_DIR/.inputrc" "$HOME/.inputrc"
+    # 2. Install .inputrc
+    backup_and_link "$REPO_DIR/.inputrc" "$HOME/.inputrc"
 
-# 3. Install oh-my-bash
-if [ ! -d "$HOME/.oh-my-bash" ]; then
-    echo "Installing oh-my-bash..."
-    git clone https://github.com/ohmybash/oh-my-bash.git "$HOME/.oh-my-bash"
-else
-    echo "oh-my-bash is already installed at $HOME/.oh-my-bash"
+    # 3. Install oh-my-bash
+    if [ ! -d "$HOME/.oh-my-bash" ]; then
+        echo "Installing oh-my-bash..."
+        git clone https://github.com/ohmybash/oh-my-bash.git "$HOME/.oh-my-bash"
+    else
+        echo "oh-my-bash is already installed at $HOME/.oh-my-bash"
+    fi
 fi
 
 # 4. Install alacritty configs
@@ -246,14 +253,23 @@ else
     render_alacritty_config "$REPO_DIR/.alacritty.git-bash.toml" "$HOME/.alacritty.toml"
     # .alacritty.ps.toml goes in ~/.config/alacritty/ for Windows PowerShell
     render_alacritty_config "$REPO_DIR/.alacritty.ps.toml" "$HOME/.config/alacritty/alacritty.ps.toml"
-    # 5. Point the "Git Bash" Start Menu shortcut at Alacritty
-    update_git_bash_shortcut
-    # 6. Install the PowerShell profile (bashmarks + vi-mode PSReadLine config)
-    ensure_ps_readline
-    render_ps_profile "$REPO_DIR/profile.ps1"
+    # Native Alacritty uses this path when started without --config-file.
+    # Install the same link handler there, not just in the explicit profiles.
+    if [ -n "${APPDATA:-}" ]; then
+        render_alacritty_config "$REPO_DIR/.alacritty.git-bash.toml" "$(cygpath -u "$APPDATA")/alacritty/alacritty.toml"
+    fi
+    if ! $alacritty_only; then
+        # 5. Point the "Git Bash" Start Menu shortcut at Alacritty
+        update_git_bash_shortcut
+        # 6. Install the PowerShell profile (bashmarks + vi-mode PSReadLine config)
+        ensure_ps_readline
+        render_ps_profile "$REPO_DIR/profile.ps1"
+    fi
 fi
 
 echo ""
 echo "Configuration files installed successfully!"
 echo ""
-echo "For AutoHotkey scripts (*.ahk), please see README.md for startup instructions."
+if ! $alacritty_only; then
+    echo "For AutoHotkey scripts (*.ahk), please see README.md for startup instructions."
+fi
