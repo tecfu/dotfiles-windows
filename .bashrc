@@ -55,3 +55,10 @@ alias nvim="~/Applications/nvim-win64/bin/nvim.exe"
 # search path (e.g. %APPDATA%\alacritty\alacritty.toml) instead of the one
 # INSTALL.sh renders to ~/.alacritty.toml, which can pick up a stale/unrelated config.
 alias alacritty="~/Applications/Alacritty.exe --config-file ~/.alacritty.toml"
+
+# Git Bash: use the Windows Python 3.12 install instead of pybritive.exe.
+if [[ -n ${MSYSTEM-} ]]; then
+    pybritive() {
+        py -3.12 -c 'from pybritive.cli_interface import safe_cli; safe_cli()' "$@"
+    }
+fi
